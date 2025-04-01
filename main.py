@@ -3,10 +3,16 @@
 from src import (
      user,
      admin,
+     menue,
      content,
      sponsor,
      linking,
      dataBase,
+)
+
+from telegram.ext import (
+    ApplicationBuilder,
+    
 )
 
 class Bot(object):
@@ -22,6 +28,6 @@ class Bot(object):
         self.sponsor = sponsor.Sponsor()
         self.linking = linking.Linking()
 
-
-    def stop() -> int:
-        pass
+    def stop(self) -> int:
+        """stop command routine."""
+        return 0
