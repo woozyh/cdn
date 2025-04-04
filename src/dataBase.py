@@ -69,7 +69,8 @@ class DB(object):
                     containerId VARCHAR(15) NOT NULL,
                     messageId VARCHAR(10),
                     sponsor TEXT,
-
+                    isJustBaseSponsor BOOLEAN,
+                    isJustSecondarySponsor BOOLEAN,
                     PRIMARY KEY (id),
                     FOREIGN KEY (containerId) REFERENCES Container(id),
                 )
