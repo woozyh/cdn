@@ -1,7 +1,7 @@
 #!/usr/bin/python3.12.3
 
 import sqlite3
-from datetime import datetime #just for demonstrating the type of argumnet(i couldn't find another way)
+from datetime import datetime
 from typing   import Any
 from ast      import literal_eval #jsut for evaluating the response of json_extract
 
@@ -98,7 +98,7 @@ class DB(object):
             https://docs.python.org/3/library/sqlite3.html#default-adapters-and-converters-deprecated
             we should register a new adapter for usages.
             """
-            sqlite3.register_adapter(self.adaptDateTimeToIso)
+            sqlite3.register_adapter(datetime, self.adaptDateTimeToIso)
         
         except sqlite3.Error as er:
             print(f"Error on db(CONNECTING_DB): {er}")
