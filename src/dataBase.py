@@ -1,7 +1,9 @@
 #!/usr/bin/python3.12.3
 
 import sqlite3
-from ast import literal_eval #jsut for evaluating the response of json_extract
+from datetime import datetime #just for demonstrating the type of argumnet(i couldn't find another way)
+from typing   import Any
+from ast      import literal_eval #jsut for evaluating the response of json_extract
 
 class DB(object):
 
@@ -53,11 +55,12 @@ class DB(object):
                 CREATE TABLE IF NOT EXISTS Container
                 (
                     id VARCHAR(15) NOT NULL,
-                    adminId VARCHAR(15) NOT NULL,
+                    name VARCHAR(20),
+                    ownerId VARCHAR(15) NOT NULL,
                     dateAdded DATETIME,
-                    numberOfContents INTEGER,
+                    numberOfContents INTEGER DEFAULT 0,
                     PRIMARY KEY (id),
-                    FOREIGN KEY (adminId) REFERENCES Admin(id),
+                    FOREIGN KEY (ownerId) REFERENCES Admin(id),
                 )
                 """
             )
@@ -91,7 +94,72 @@ class DB(object):
                 )
                 """
             )
+            """adding the datetime adapter since we are using python3.12 and according to:
+            https://docs.python.org/3/library/sqlite3.html#default-adapters-and-converters-deprecated
+            we should register a new adapter for usages.
+            """
+            sqlite3.register_adapter(self.adaptDateTimeToIso)
+        
         except sqlite3.Error as er:
             print(f"Error on db(CONNECTING_DB): {er}")
-            exit()    
-            
+            exit()
+
+        def adaptDateTimeToIso(self, date_and_time: datetime) -> str:
+            """Adapt datetime.datetime to timezone-naive ISO 8601 date."""
+            return date_and_time.isoformat()
+
+        def executeQuery(query: list[str, str], info: dict = None) -> Any:
+            """A simple thinkySinky way of not repeating myself and avoid garabages like sqlalchemy(hahahaha).
+            `query`: just contains the name of table on first argument and the operation for executing at second
+            argument so if i pass to query ['container', 'insert'] it means that do insertion on container.
+            `info`: just follow and see what happened(are you fucking blind).
+            """
+
+            result: Any = None
+
+            try:
+                match query:
+
+                    """!! INSETION BASED QUERIES !!"""
+                    
+                    #inserting new row to Container
+                    case ["container", "insert"]:
+                        self.cursor.execute(
+                            "INSERT INTO Container VALUES (?, ?, ?, ?, ?)",
+                            (
+                                info["id"],
+                                info["name"],
+                                info["ownerId"],
+                                info["dateAdded"],
+                                self.adaptDateTimeToIso(info["datetime"]),
+                            )
+                        )
+
+                    #inserting new row to BoilePlate
+                    case ["biolerPlate", "insert"]:
+                        self.cursor.execute(
+                            "INSERT OR IGNORE INTO BoilerPlate VALUES (?, ?, ?)",
+                            (
+                                info["title"],
+                                info["botId"],
+                                info["caption"],
+                            )
+                        )
+                        pass
+
+                    """!! SELECTION BASED QUERIES !!"""
+                    
+                    #select the boilerPlate
+                    case ["boilerPlate", "select"]:
+                        result: tuple = (self.cursor.execute(
+                            f"SELECT caption FROM BoilerPlate WHERE title='{info["title"]}'"
+                        ).fetchone() 
+
+            except sqlite3.Error as er:
+                print(f"Error on DB: {er}")
+                self.db.commit()
+                exit()
+
+            self.db.commit()
+                
+            return result
