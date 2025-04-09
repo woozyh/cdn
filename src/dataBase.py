@@ -2,6 +2,7 @@
 
 import sqlite3
 from datetime import datetime
+from typing   import Generator
 from typing   import Any
 from ast      import literal_eval #jsut for evaluating the response of json_extract
 
@@ -145,15 +146,25 @@ class DB(object):
                                 info["caption"],
                             )
                         )
-                        pass
 
                     """!! SELECTION BASED QUERIES !!"""
-                    
-                    #select the boilerPlate
+
+                    #selection for container
+                    case ["container", "selectByAdminId"]:
+                        result: Generator = (container for container in self.cursor.execute(
+                            f"SELETC * FROM Container WHERE adminId='{info['adminId']}'"
+                        ).fetchall())
+
+                    case ["container", "selectByContainerId"]:
+                        result: tuple = self.cursor.execute(
+                            f"SELECT * from Container WHERE id='{info['containerId']}'"
+                        ).fetchone()
+                        
+                    #selection for boilerPlate
                     case ["boilerPlate", "select"]:
                         result: tuple = (self.cursor.execute(
-                            f"SELECT caption FROM BoilerPlate WHERE title='{info["title"]}'"
-                        ).fetchone() 
+                            f"SELECT caption FROM BoilerPlate WHERE title='{info['title']}'"
+                        ).fetchone()
 
             except sqlite3.Error as er:
                 print(f"Error on DB: {er}")
