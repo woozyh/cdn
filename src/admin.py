@@ -4,12 +4,11 @@
    1. make it persistant.
 """
 
+from menue    import Menue
 from dataBase import DB
 from telegram import (
     error,
     Update,
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
 )
 from telegram.ext import (
     ContextTypes,
@@ -48,13 +47,18 @@ class Admin(object):
         ADMIN_BACK_TO_START,
         ADMIN_BACK_TO_CONTAINER_LIST,
     ) = map(chr, range(12, 14))
+
     #admin linking callbacks
     # () = map(chr, range(i, j))
     
     def __init__(self) -> None:
         """initializing the admin actions."""
 
+        # database interface
         self.db = DB()
+
+        # menue generator interface
+        self.menue = Menue()
         
         self.conv_handler = ConversationHandler(
             entry_points=[
@@ -86,48 +90,6 @@ class Admin(object):
             ],
         )
 
-    def generateMenue(info: list, user_id: str = None, message_id: str = None, chat_id: str = None) -> InlineKeyboardMarkup:
-        """generating menue for admin needs."""
-
-        buttons: list = list()
-
-        match info:
-            case ["admin", "start"]:
-                pass
-            case ["admin", "checkContainer"]:
-                buttons = [
-                    [
-                        InlineKeyboardButton(text="deny", callback_data=str(self.ADMIN_DENY_CONTAINER)),
-                        InlineKeyboardButton(text="accept", callback_data=str(self.ADMIN_SET_CONTAINER)+f"_{chat_id}"),
-                    ],
-                ]
-            case ["admin", "listContainers"]:
-                buttons = [
-                    [
-                        InlineKetboardButton(text="status", callback_data=str(self.ADMIN_CONTAINER_DELETE)+f"_{container[0]}"),
-                        InlineKeyboardButton(text=f"{container[1]}", callback_data=None),
-                        InlineKeyboardButton(text="remove", callback_data=str(self.ADMIN_REMOVE_CONTAINER)+f"_{container[0]}"),
-                    ] for container in self.db.execute(query=["container", "select"], info={"adminId": user_id})
-                ] + [
-                    [
-                        InlineKeyboardButton(text="back", callback_data=str(self.ADMIN_BACK_TO_START)),
-                    ]
-                ]
-            case ["admin", "backToContainerListMenue"]:
-                buttons = [
-                    [
-                        InlineKeyboardButton(text="back", callback_data=str(self.ADMIN_BACK_TO_CONTAINER_LIST)),
-                    ],
-                ]
-            case ["admin", "backToStartMenue"]:
-                buttons = [
-                    [
-                        InlineKeyboardButton(text="back", callback_data=str(self.ADMIN_BACK_TO_START)),
-                    ],
-                ]
-            
-            return InlineKeyboardMarkup(buttons)
-
     async def getContainer(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """getting the numeric id of container from admin."""
 
@@ -150,7 +112,7 @@ class Admin(object):
 
             if chatOwner.status == "creator" and chat.type == 'channel':
                 await update.effective_user.send_message(
-                    text=f"name: {chat.title}\nid: {chat.id}\ninvite link: {chat.invite_link}\n\ndo you want to add it ot containers?",
+                    text=f"name: {chat.title}\nid: {chat.id}\ninvite link: {chat.invite_link}\n\ndo you want to add it to your containers?",
                     reply_markup=self.adminGenerateMenue(info=["admin", "checkContainer"], chat_id=chat.id),
                 )
                 return self.ADMIN_CONTAINER_ACTIONS
@@ -201,7 +163,7 @@ class Admin(object):
         await update.callback_data.answer()
         await update.callback_data.edit_message_text(
             text="here are your containers",
-            reply_markup=self.generateMenue(info=["admin", "listContainers"], user_id=userId),
+            reply_markup=self.menue.generateMenue(menue=["admin", "listContainers"], info={"userId": userId}),
         )
 
         return self.ADMIN_CONTAINER_ACTIONS
@@ -215,7 +177,7 @@ class Admin(object):
         await update.callback_query.answer()
         await update.callback_query.edit_message_text(
             text=f"id: {containerInfo[0]}\nname: {containerInfo[1]}\naddedAt: {containerInfo[3]}",
-            reply_markup=self.generateMenue(info=["admin", "backToContainerList"]),
+            reply_markup=self.menue.generateMenue(menue=["admin", "backToContainerList"]),
         )
 
         return self.ADMIN_BACK_ACTIONS
