@@ -26,7 +26,7 @@ class Owner(object):
         OWNER_START_STATUS,
         OWNER_START_ACTIONS,
         OWNER_START_BOILERPLATES,
-    ) = map(chr, range())
+    ) = map(chr, range(0, 3))
     
     def __init__(self,) -> None:
         """initializing the owner actions."""
