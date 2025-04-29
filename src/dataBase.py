@@ -107,6 +107,7 @@ class DB(object):
 
         def adaptDateTimeToIso(self, date_and_time: datetime) -> str:
             """Adapt datetime.datetime to timezone-naive ISO 8601 date."""
+
             return date_and_time.isoformat()
 
         def executeQuery(query: list[str, str], info: dict = None) -> Any:
