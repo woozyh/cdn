@@ -22,18 +22,18 @@ class DB(object):
                     blocked BOOLEAN,
                     userName VARCHAR(15),
                     dateCreated DATETIME,
-                    PRIMARY KEY (id),
+                    PRIMARY KEY (id)
                 )
                 """
             )
             self.cursor.execute(
                 """
-                CARETE TABLE IF NOT EXISTS boilerPlate
+                CREATE TABLE IF NOT EXISTS boilerPlate
                 (
                     title VARCHAR(10),
                     botId VARCHAR(15),
                     caption VARCHAR(200),
-                    PRIMARY KEY (title),
+                    PRIMARY KEY (title)
                 )
                 """
             )
@@ -47,7 +47,7 @@ class DB(object):
                     userName VARCHAR(20),
                     dateJoined DATETIME,
                     numberOfRecievedContents INTEGER,
-                    PRIMARY KEY (id),
+                    PRIMARY KEY (id)
                 )
                 """
             )
@@ -61,7 +61,7 @@ class DB(object):
                     dateAdded DATETIME,
                     numberOfContents INTEGER DEFAULT 0,
                     PRIMARY KEY (id),
-                    FOREIGN KEY (ownerId) REFERENCES Admin(id),
+                    FOREIGN KEY (ownerId) REFERENCES Admin(id)
                 )
                 """
             )
@@ -76,7 +76,7 @@ class DB(object):
                     isJustBaseSponsor BOOLEAN,
                     isJustSecondarySponsor BOOLEAN,
                     PRIMARY KEY (id),
-                    FOREIGN KEY (containerId) REFERENCES Container(id),
+                    FOREIGN KEY (containerId) REFERENCES Container(id)
                 )
                 """
             )
@@ -91,7 +91,7 @@ class DB(object):
                     containerId VARCHAR(15) NOT NULL,
                     dateAdded DATETIME,
                     PRIMARY KEY (id),
-                    FOREIGN KEY (containerId) REFERENCES Container(id),
+                    FOREIGN KEY (containerId) REFERENCES Container(id)
                 )
                 """
             )
@@ -105,73 +105,89 @@ class DB(object):
             print(f"Error on db(CONNECTING_DB): {er}")
             exit()
 
-        def adaptDateTimeToIso(self, date_and_time: datetime) -> str:
+    def adaptDateTimeToIso(self, date_and_time: datetime) -> str:
             """Adapt datetime.datetime to timezone-naive ISO 8601 date."""
 
             return date_and_time.isoformat()
 
-        def executeQuery(query: list[str, str], info: dict = None) -> Any:
-            """A simple thinkySinky way of not repeating myself and avoid garabages like sqlalchemy(hahahaha).
-            `query`: just contains the name of table on first argument and the operation for executing at second
-            argument so if i pass to query ['container', 'insert'] it means that do insertion on container.
-            `info`: just follow and see what happened(are you fucking blind).
-            """
+    def executeQuery(query: list[str, str], info: dict = None) -> Any:
+        """A simple thinkySinky way of not repeating myself and avoid garabages like sqlalchemy(hahahaha).
+        `query`: just contains the name of table on first argument and the operation for executing at second
+        argument so if i pass to query ['container', 'insert'] it means that do insertion on container.
+        `info`: just follow and see what happened(are you fucking blind)."""
 
-            result: Any = None
-
-            try:
-                match query:
-
-                    """!! INSETION BASED QUERIES !!"""
-                    
-                    #inserting new row to Container
-                    case ["container", "insert"]:
-                        self.cursor.execute(
-                            "INSERT INTO Container VALUES (?, ?, ?, ?, ?)",
-                            (
-                                info["id"],
-                                info["name"],
-                                info["ownerId"],
-                                info["dateAdded"],
-                                self.adaptDateTimeToIso(info["datetime"]),
-                            )
-                        )
-
-                    #inserting new row to BoilePlate
-                    case ["biolerPlate", "insert"]:
-                        self.cursor.execute(
-                            "INSERT OR IGNORE INTO BoilerPlate VALUES (?, ?, ?)",
-                            (
-                                info["title"],
-                                info["botId"],
-                                info["caption"],
-                            )
-                        )
-
-                    """!! SELECTION BASED QUERIES !!"""
-
-                    #selection for container
-                    case ["container", "selectByAdminId"]:
-                        result: Generator = (container for container in self.cursor.execute(
-                            f"SELETC * FROM Container WHERE adminId='{info['adminId']}'"
-                        ).fetchall())
-
-                    case ["container", "selectByContainerId"]:
-                        result: tuple = self.cursor.execute(
-                            f"SELECT * from Container WHERE id='{info['containerId']}'"
-                        ).fetchone()
-                        
-                    #selection for boilerPlate
-                    case ["boilerPlate", "select"]:
-                        result: tuple = (self.cursor.execute(
-                            f"SELECT caption FROM BoilerPlate WHERE title='{info['title']}'"
-                        ).fetchone()
-
-            except sqlite3.Error as er:
-                print(f"Error on DB: {er}")
-                self.db.commit()
-                exit()
-
-            self.db.commit()
+        result: Any = None
+    
+        try:
+            match query:
                 
-            return result
+                # !! INSETION BASED QUERIES !!
+                
+                #inserting new row to Container
+                case ["container", "insert"]:
+                    self.cursor.execute(
+                        "INSERT INTO Container VALUES (?, ?, ?, ?, ?)",
+                        (
+                            info["id"],
+                            info["name"],
+                            info["ownerId"],
+                            info["dateAdded"],
+                            self.adaptDateTimeToIso(info["datetime"]),
+                        )
+                    )
+
+                #inserting new row to BoilePlate
+                case ["biolerPlate", "insert"]:
+                    self.cursor.execute(
+                        "INSERT OR IGNORE INTO BoilerPlate VALUES (?, ?, ?)",
+                        (
+                            info["title"],
+                            info["botId"],
+                            info["caption"],
+                        )
+                    )
+
+                # !! SELECTION BASED QUERIES !!
+                
+                #selection for container
+                case ["container", "selectByAdminId"]:
+                    result: Generator = (container for container in self.cursor.execute(
+                        f"SELETC * FROM Container WHERE adminId='{info['adminId']}'"
+                    ).fetchall())
+                    
+                case ["container", "selectByContainerId"]:
+                    result: tuple = self.cursor.execute(
+                        f"SELECT * from Container WHERE id='{info['containerId']}'"
+                    ).fetchone()
+
+                #selection for User
+                case ["user", "status"]:
+                    result: tuple = self.cursor.execute(
+                        f"SELECT name, username, datejoined, numberOfRecievedContents FROM User WHERE id='{info['adminId']}'"
+                    ).fetchone()
+                    
+                #selection for boilerPlate
+                case ["boilerPlate", "select"]:
+                    result: tuple = (self.cursor.execute(
+                        f"SELECT caption FROM BoilerPlate WHERE title='{info['title']}'"
+                    ).fetchone())
+
+                # !! DELETE BASED QUERIES !!
+
+                #removing container
+                case ["container", "delete"]:
+                    self.cursor.execute(
+                        f"DELETE FROM Container WHERE id='{info['containerId']}'"
+                    )
+                
+        except sqlite3.Error as er:
+            print(f"Error on DB: {er}")
+            self.db.commit()
+            exit()
+            
+        self.db.commit()
+                
+        return result
+
+ins = DB()
+
