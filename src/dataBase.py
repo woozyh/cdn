@@ -160,6 +160,13 @@ class DB(object):
                         f"SELECT * from Container WHERE id='{info['containerId']}'"
                     ).fetchone()
 
+                #selection for Contents
+                case ["content", "forward"]:
+                    result: tuple = self.cursor.execute(
+                        f"SELECT containerId, messageId FROM Contents WHERE id='{info['containerId']}'"
+                    ).fetchone()
+                    pass
+                
                 #selection for User
                 case ["user", "status"]:
                     result: tuple = self.cursor.execute(
