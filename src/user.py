@@ -27,16 +27,15 @@ class User(object):
         USER_START_CLOSE,
         USER_START_ACTIONS,
         USER_START_CONTAINER,
-    ) = map(chr, range(0, 3))
+    ) = map(chr, range(24, 27))
 
     # user container callbacks
     (
         USER_CONTAINER_GET,
         USER_CONTAINER_SET,
         USER_CONTAINER_BACK,
-        USER_CONTAINER_CONFIRM,
         USER_CONTAINER_ACTIONS,
-    ) = map(chr, range(3, 8))
+    ) = map(chr, range(27, 31))
 
     def __init__(self,) -> None:
         """initializing User class."""
@@ -57,7 +56,7 @@ class User(object):
             MessageHandler(filters.Regex("^-[0-9]*$") & ~ filters.COMMAND, self.userVerifyContainer),
             CallbackQueryHandler(self.userBackStart, pattern = "^" + str(self.USER_CONTAINER_BACK) + "$"),
             CallbackQueryHandler(self.userGetContainer, pattern = "^" + str(self.USER_CONTAINER_GET) + "$"),
-            CallbackQueryHandler(self.userSetContainer, pattern = "^" + str(self.USER_CONTAINER_CONFIRM) + "_-[0-9]*$")
+            CallbackQueryHandler(self.userSetContainer, pattern = "^" + str(self.USER_CONTAINER_SET) + "_-[0-9]*$")
         ]
 
     def addUser(self, user: Update.effective_user) -> None:
@@ -110,7 +109,7 @@ class User(object):
                 buttons = [
                     [
                         InlineKeyboardButton(text = info["containerName"], callback_data = "None"),
-                        InlineKeyboardButton(text = "confirm", callback_data = str(self.USER_CONTAINER_CONFIRM) + f"_{info['containerId']}"),
+                        InlineKeyboardButton(text = "confirm", callback_data = str(self.USER_CONTAINER_SET) + f"_{info['containerId']}"),
                     ],
                 ]
                 
