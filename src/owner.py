@@ -8,10 +8,10 @@ from telegram import (
     InlineKeyboardMarkup,
 )
 from telegram.ext import (
+    filters,
     ContextTypes,
     CommandHandler,
     MessageHandler,
-    PicklePersistence,
     ConversationHandler,
     CallbackQueryHandler,
 )
@@ -32,10 +32,38 @@ class Owner(object):
         """initializing the owner actions."""
 
         self.db = DB()
+        self.owner_conv = ConversationHandler(
+            entry_points=[
+                CommandHandler("addBoilerPlate", self.getBoilerPlate),
+            ],
+            states={
+                self.OWNER_START_ACTIONS: [
+                    CallbackQueryHandler(),
+                ],
+            },
+            fallbacks=[
+                CommandHandler("stop", self.ownerStop),
+            ],
+        )
+        
+        
+    def isOwner(self, userId: int) -> bool:
+        """checking whether the effective user is owner or not."""
+        return self.OWNER_ID == userId
 
-        pass
+    def generateMenue(self, menue: list, info: dict = None) -> InlineKeyboardMarkup:
+        """generating menues for owner."""
 
-    
-    pass
+        buttons: list[list] = list()
+        
+        match menue:
+            case ["owner", "start"]:
+                buttons = [
+                    [
+                        InlineKetboardButton(text="", callback_data=str())
+                    ],
+                ]
 
+        return InlinekeyBoardMarkup(buttons) 
 
+        
