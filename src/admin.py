@@ -1,8 +1,4 @@
  #!/usr/bin/python3.12.3
-"""
-Goals:
-  1. make sponsor links for specific chat.
-"""
 
 from . import (
     sponsor,
@@ -92,8 +88,8 @@ class Admin(object):
             CallbackQueryHandler(self.adminListSponsor, pattern = "^" + str(self.ADMIN_SPONSOR_LIST) + "$"),
             CallbackQueryHandler(self.adminSponsorBack, pattern = "^" + str(self.ADMIN_SPONSOR_BACK) + "$"),
             CallbackQueryHandler(self.adminSetSponsor, pattern = "^" + str(self.ADMIN_SPONSOR_SET) + "_-[0-9]*$"),
-            CallbackQueryHandler(self.adminStatusSponsor, pattern = "^" + str(self.ADMIN_SPONSOR_STATUS) + "_.*$"),
-            CallbackQueryHandler(self.adminDeleteSponsor, pattern = "^" + str(self.ADMIN_SPONSOR_DELETE) + "_.*$"),
+            CallbackQueryHandler(self.adminStatusSponsor, pattern = "^" + str(self.ADMIN_SPONSOR_STATUS) + "~.*$"),
+            CallbackQueryHandler(self.adminDeleteSponsor, pattern = "^" + str(self.ADMIN_SPONSOR_DELETE) + "~.*$"),
         ]
 
         self.admin_container_handler = [
@@ -102,8 +98,8 @@ class Admin(object):
             CallbackQueryHandler(self.adminListContainer, pattern = "^" + str(self.ADMIN_CONTAINER_LIST) + "$"),
             CallbackQueryHandler(self.adminContainerBack, pattern = "^" + str(self.ADMIN_CONTAINER_BACK) + "$"),
             CallbackQueryHandler(self.adminSetContainer, pattern = "^" + str(self.ADMIN_CONTAINER_SET) + "_-[0-9]*$"),
-            CallbackQueryHandler(self.adminStatusContainer, pattern = "^" + str(self.ADMIN_CONTAINER_STATUS) + "_.*$"),
-            CallbackQueryHandler(self.adminDeleteContainer, pattern = "^" + str(self.ADMIN_CONTAINER_DELETE) + "_.*$"),
+            CallbackQueryHandler(self.adminStatusContainer, pattern = "^" + str(self.ADMIN_CONTAINER_STATUS) + "_-[0-9]*$"),
+            CallbackQueryHandler(self.adminDeleteContainer, pattern = "^" + str(self.ADMIN_CONTAINER_DELETE) + "_-[0-9]*$"),
         ]
 
     def addAdmin(self, adminId: int) -> None:
@@ -165,8 +161,8 @@ class Admin(object):
             case ["admin", "listSponsor"]:
                 buttons = [
                     [
-                        InlineKeyboardButton(text = sponsor[0], callback_data = str(self.ADMIN_SPONSOR_STATUS) + f"_{sponsor[1]}"),
-                        InlineKeyboardButton(text = "delete", callback_data = str(self.ADMIN_SPONSOR_DELETE) + f"_{sponsor[1]}"),
+                        InlineKeyboardButton(text = sponsor[0], callback_data = str(self.ADMIN_SPONSOR_STATUS) + f"~{sponsor[1]}"),
+                        InlineKeyboardButton(text = "delete", callback_data = str(self.ADMIN_SPONSOR_DELETE) + f"~{sponsor[1]}"),
                     ] for sponsor in info['sponsorList']
                 ] + [
                     [InlineKeyboardButton(text = "back", callback_data = str(self.ADMIN_SPONSOR_BACK))],
@@ -185,6 +181,15 @@ class Admin(object):
                         InlineKeyboardButton(text = info['cotainerName'], callback_data = "None"),
                         InlineKeyboardButton(text = "confirm", callback_data = str(self.ADMIN_CONTAINER_SET) + f"_{info['containerId']}"),
                     ],
+                    [InlineKeyboardButton(text = "back", callback_data = str(self.ADMIN_CONTAINER_BACK))],
+                ]
+            case ["admin", "listContainer"]:
+                buttons = [
+                    [
+                        InlineKeyboardButton(text = container[0], callback_data =  str(self.ADMIN_CONTAINER_STATUS)+ f"_{container[1]}"),
+                        InlineKeyboardButton(text = "delete", callback_data = str(self.ADMIN_CONTAINER_DELETE) + f"_{container[1]}"),
+                    ] for container in info['containerList']
+                ] + [
                     [InlineKeyboardButton(text = "back", callback_data = str(self.ADMIN_CONTAINER_BACK))],
                 ]
             case _:
@@ -285,7 +290,7 @@ class Admin(object):
                 ),
             )
 
-            return self.ADMIN_START_ACTIONS
+            return self.ADMIN_SPONSOR_ACTIONS
 
     async def adminSetSponsor(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """adding the getted sponsor id."""
@@ -294,7 +299,7 @@ class Admin(object):
         sponsorInfo: context = await context.bot.get_chat(chat_id = sponsorId)
 
         try:
-            inviteLink = await context.bot.create_chat_invite_link(chat_id = sponsorId)
+            inviteLink = await context.bot.create_chat_invite_link(chat_id = sponsorId, name = "woozy")
 
             self.sponsor.addSponsor(
                 ownerId = update.effective_user.id,
@@ -311,7 +316,7 @@ class Admin(object):
                     menue = ["admin", "sponsor"],
                 ),
             )
-            
+
         except error.TelegramError as er:
             await update.effective_message.reply_text(
                 "Error on creating new invite link pls try again",
@@ -356,13 +361,16 @@ class Admin(object):
     async def adminStatusSponsor(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """showing the sponsor status to admin."""
 
-        inviteLink: str = (update.callback_query.data).split('_')[1]
+        inviteLink: str = (update.callback_query.data).split('~')[1]
         sponsorInfo: tuple = self.sponsor.sponsorStatus(inviteLink = inviteLink)
         sponsorList: list = self.sponsor.listSponsor(ownerId = update.effective_user.id)
-        
+
         await update.callback_query.answer()
         await update.callback_query.edit_message_text(
-            f"id: {sponsorInfo[0]}\nname: {sponsorInfo[1]}\nownerId: {sponsorInfo[2]}\ninvitelink: {sponsorInfo[3]}",
+            f"id: {sponsorInfo[0]}\n"
+            f"name: {sponsorInfo[1]}\n"
+            f"ownerId: {sponsorInfo[2]}\n"
+            f"invitelink: {sponsorInfo[3]}",
             reply_markup = self.adminGenerateMenue(
                 menue = ["admin", "listSponsor"],
                 info = {
@@ -376,10 +384,11 @@ class Admin(object):
     async def adminDeleteSponsor(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """deleting the sponsor by admin."""
 
-        inviteLink: str = (update.callback_query.data).split('_')[1]
-        sponsorList: list = self.sponsor.listSponsor(ownerId = update.effective_user.id)
+        inviteLink: str = (update.callback_query.data).split('~')[1]
 
         self.sponsor.deleteSponsor(inviteLink = inviteLink)
+
+        sponsorList: list = self.sponsor.listSponsor(ownerId = update.effective_user.id)
 
         await update.callback_query.answer()
         await update.callback_query.edit_message_text(
@@ -411,19 +420,84 @@ class Admin(object):
 
     async def adminGetContainer(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """getting the container id from admin."""
-        pass
+
+        await update.callback_query.answer()
+        await update.callback_query.edit_message_text(
+            "ok, send the container id",
+        )
+
+        return self.ADMIN_CONTAINER_ACTIONS
 
     async def adminVerifyContainer(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """verifying whether the admin confirms that container or not."""
-        pass
+
+        containerId: str = (update.effective_message.text).strip()
+
+        try:
+            containerInfo: context = await context.bot.get_chat(chat_id = containerId)
+
+            await update.effective_message.reply_text(
+                "confirm to verify the container",
+                reply_markup = self.adminGenerateMenue(
+                    menue = ["admin", "verifyContainer"],
+                    info = {
+                        "containerId": containerId,
+                        "containerName": containerInfo.title,
+                    },
+                ),
+            )
+
+            return self.ADMIN_CONTAINER_ACTIONS
+
+        except error.TelegramError as er:
+            await update.effective_message.reply_text(
+                "error on accessing container whther the id is "
+                "not valid or the bot is not admin on this chat",
+                reply_markup = self.adminGenerateMenue(
+                    menue = ["admin", "container"],
+                ),
+            )
+
+            return self.ADMIN_CONTAINER_ACTIONS
 
     async def adminSetContainer(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """adding getted container id."""
-        pass
+
+        containerId = (update.callback_query.data).split("_")[1]
+        containerInfo: context = await context.bot.get_chat(chat_id = containerInfo)
+
+        self.container.addCotainer(
+            ownerId = update.effective_user.id,
+            containerInfo = containerInfo,
+        )
+
+        await update.callback_query.answer()
+        await update.callback_query.edit_message_text(
+            "the container set successfully\nchoose the right functionality.",
+            reply_markup = self.adminGenerateMenue(
+                menue = ["admin", "container"],
+            ),
+        )
+
+        return self.ADMIN_CONTAINER_ACTIONS
 
     async def adminListContainer(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """listing containers for admin."""
-        pass
+
+        containerList: list = self.container.listContainer(ownerId = update.effective_user.id)
+
+        await update.callback_query.answer()
+        await update.callback_query.edit_message_text(
+            "here are the containers you added",
+            reply_markup = self.adminGenerateMenue(
+                menue = ["admin", "listContainer"],
+                info = {
+                    "containerList": containerList,
+                },
+            ),
+        )
+
+        return self.ADMIN_CONTAINER_ACTIONS
 
     async def adminContainerBack(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """taking back admin to one level before in container."""
@@ -440,9 +514,44 @@ class Admin(object):
 
     async def adminStatusContainer(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """showing the container status to admin."""
-        pass
+
+        containerId: str = (update.callback_query.data).split('_')[1]
+        containerInfo: tuple = self.container.containerStatus(containerId = containerId)
+        containerList: list = self.container.listContainer(ownerId = update.effective_user.id)
+
+        await update.callback_query.answer()
+        await update.callback_query.edit_message_text(
+            f"id: {containerInfo[0]}\n"
+            f"name: {containerInfo[1]}",
+            reply_markup = self.adminGenerateMenue(
+                menue = ["admin", "listContainer"],
+                info = {
+                    "containerList": containerList,
+                },
+            ),
+        )
+
+        return self.ADMIN_CONTAINER_ACTIONS
 
     async def adminDeleteContainer(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """deleting the container by admin."""
-        pass
+
+        containerId: str = (update.callback_query.data).split('_')[1]
+
+        self.container.deleteContainer(containerId = containerId)
+
+        containerList: list = self.container.listContainer(ownerId = update.effective_user.id)
+
+        await update.callback_query.answer()
+        await update.callback_query.edit_message_text(
+            "the sponsor deleted successfully",
+            reply_markup = self.adminGenerateMenue(
+                menue = ["admin", "listContainer"],
+                info = {
+                    "containerList": containerList,
+                },
+            ),
+        )
+
+        return self.ADMIN_CONTAINER_ACTIONS
 
