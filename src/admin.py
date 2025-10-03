@@ -123,7 +123,7 @@ class Admin(object):
         )
 
     def adminGenerateMenue(self, menue: list, info: dict = dict()) -> InlineKeyboardMarkup:
-        """generating the InlineKeyboardButton as a menue."""
+        """generating the InlineKeyboardButton as a menue for admin actions."""
 
         buttons: list[list] = list()
         
@@ -199,15 +199,13 @@ class Admin(object):
 
         return InlineKeyboardMarkup(buttons)
 
-    async def adminCloseStart(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+    async def adminCloseStart(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """closing the start menue from admin chat."""
 
         await update.callback_query.answer()
         await update.callback_query.edit_message_text(
             "try /start to restart.",
         )
-
-        return ConversationHandler.END
 
     async def adminStatus(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """showing admin status."""
