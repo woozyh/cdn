@@ -12,6 +12,16 @@ class DataBase(object):
             self.cursor = self.db.cursor()
             self.cursor.execute(
                 """
+                CREATE TABLE IF NOT EXISTS Bot
+                (
+                    token VARCHAR(70),
+                    username VARCHAR(30),
+                    PRIMARY KEY (token)
+                )
+                """
+            )
+            self.cursor.execute(
+                """
                 CREATE TABLE IF NOT EXISTS User
                 (
                     id VARCHAR(15) NOT NULL,
@@ -42,7 +52,7 @@ class DataBase(object):
                     name VARCHAR(20),
                     ownerId VARCHAR(15),
                     inviteLink VARCHAR(50),
-                    PRIMARY KEY (inviteLink),
+                    PRIMARY KEY (id, ownerId),
                     FOREIGN KEY (ownerId) REFERENCES User(id)
                 )
                 """
@@ -56,15 +66,18 @@ class DataBase(object):
                     sponsorIds TEXT,
                     messageIds TEXT,
                     containerId VARCHAR(15),
-                    noDownloads INTEGER,
+                    noDownloads INTEGER DEFAULT 0,
+                    mediaGroupId VARCHAR(20),
                     PRIMARY KEY (id),
                     FOREIGN KEY (ownerId) REFERENCES User(id),
-                    FOREIGN KEY (sponsorIds) REFERENCES Sponsor(id),
+                    FOREIGN KEY (sponsorIds) REFERENCES Sponsor(inviteLink),
                     FOREIGN KEY (containerId) REFERENCES Container(containerId)
                 )
                 """
             )
-            
+
+            self.db.commit()
+
         except sqlite3.Error as er:
             print(f"Error on db(CONNECTING_DB): {er}")
             exit()
@@ -73,13 +86,18 @@ class DataBase(object):
         """A simple thinkySinky way of not repeating myself and avoid garabages like sqlalchemy(hahahaha).
         `query`: just contains the name of table on first argument and the operation for executing at second
         argument so if i pass to query ['container', 'insert'] it means that do insertion on container.
-        `info`: just follow and see what happened(are you fucking blind)."""
+        `info`: just follow and see what happened(extra information for queries or auxilary ones)."""
 
         result: list[tuple] = list()
-    
+
         try:
             match query:
-                
+
+                # !! Bot BASED QUERIES  !!
+
+                case ["bot", "setInfo"]:
+                    pass
+
                 # !! User BASED QUERIES !!
 
                 case ["user", "isAdmin"]:
@@ -138,8 +156,10 @@ class DataBase(object):
                         f"DELETE FROM Container WHERE id='{info['containerId']}'"
                     )
 
-                case []:
-                    pass
+                case ["container", "findOwnerId"]:
+                    result = self.cursor.execute(
+                        f"SELECT ownerId FROM Container WHERE id='{info['containerId']}'"
+                    ).fetchone()[0]
 
                 # !! Sponsor BASED QUERIES !!
 
@@ -172,6 +192,52 @@ class DataBase(object):
                     )
 
                 # !! Content BASED QUERIES !!
+
+                case ["content", "addNew"]:
+                    self.cursor.execute(
+                        f"INSERT OR IGNORE INTO Content VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            info['contentId'],
+                            info['ownerId'],
+                            info['sponsorIds'],
+                            info['messageIds'],
+                            info['containerId'],
+                            info['noDownloads'],
+                            info['mediaGroupId'],
+                        ),
+                    )
+
+                case ["content", "update"]:
+                    self.cursor.execute(
+                        f"UPDATE Content SET messageIds='{info['messageIds']}' WHERE mediaGroupId='{info['mediaGroupId']}'"
+                    )
+
+                case ["content", "get"]:
+                    result = self.cursor.execute(
+                        f"SELECT containerId, messageIds FROM Content WHERE id='{info['contentId']}'"
+                    ).fetchone()
+
+                case ["content", "delete"]:
+                    self.cursor.execute(
+                        f"DELETE FROM Content WHERE id='{info['contentId']}'"
+                    )
+
+                case ["content", "getMessageIds"]:
+                    result = self.cursor.execute(
+                        f"SELECT messageIds FROM Content WHERE mediaGroupId='{info['mediaGroupId']}'",
+                    ).fetchone()
+
+                case ["content", "currentSponsor"]:
+                    result = (
+                        sponsor[0] for sponsor in self.cursor.execute(
+                            f"SELECT sponsorIds FROM Content WHERE id='{info['contentId']}'",
+                        ).fetchall()
+                    )
+
+                case ["content", "attachSponsor"]:
+                    self.cursor.execute(
+                        f"UPDATE Content SET sponsorIds='{info['sponsorIds']}' WHERE id='{info['contentId']}'"
+                    )
 
                 # !! NOT MATCHED QUERIES !!
                 case _:
