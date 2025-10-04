@@ -38,6 +38,8 @@ class Bot(object):
         try:
             self.user = user.User()
             self.admin = admin.Admin()
+            self.content = content.Content()
+            self.container = container.Container()
         except Exception as er:
             print(f"Error: error on src/ imports -> {er}")
             exit()
@@ -66,23 +68,32 @@ class Bot(object):
                     ],
                     self.admin.ADMIN_START_ACTIONS: [
                         *self.start_handler,
+                        *self.content.content_handler,
                         *self.admin.admin_start_handler,
                     ],
                     self.admin.ADMIN_STATUS_ACTIONS: [
                         *self.start_handler,
+                        *self.content.content_handler,
                         *self.admin.admin_status_handler,
                     ],
                     self.admin.ADMIN_SPONSOR_ACTIONS: [
                         *self.start_handler,
+                        *self.content.content_handler,
                         *self.admin.admin_sponsor_handler,
                     ],
                     self.admin.ADMIN_CONTAINER_ACTIONS: [
                         *self.start_handler,
+                        *self.content.content_handler,
+                        *self.admin.admin_container_handler,
+                    ],
+                    self.content.CONTENT_SPONSOR_ACTIONS: [
+                        *self.start_handler,
+                        *self.content.content_handler,
                         *self.admin.admin_container_handler,
                     ],
                 },
                 fallbacks = [
-                    CommandHandler("stop", self.stop)
+                    CommandHandler("stop", self.stop),
                 ],
                 persistent = True,
             )
@@ -90,6 +101,8 @@ class Bot(object):
             self.application = ApplicationBuilder().token(self.TOKEN).persistence(self.persistence).build()
 
             self.application.add_handler(self.conv_handler)
+            self.application.add_handler(*self.container.container_handler)
+
             self.application.run_polling()
 
         except error.TelegramError as er:
@@ -127,15 +140,13 @@ class Bot(object):
         """start command to send content from bot response."""
         pass
 
-    async def stop(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+    async def stop(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """stop command routine."""
 
         await update.effective_message.reply_text(
             text="Try /start to restart.",
         )
 
-        return ConversationHandler.END
-
 if __name__ == "__main__":
     ins = Bot()
-   
+
