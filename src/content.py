@@ -31,7 +31,7 @@ class Content(object):
 
         try:
             self.db = dataBase.DataBase()
-            self.sponsor = sponsor.Sponsor()
+#            self.sponsor = sponsor.Sponsor()
         except Exception as er:
             print(f"Error: error on Content class -> {er}")
 
@@ -115,10 +115,10 @@ class Content(object):
             },
         )
 
-    def attachSponsorToContent(self, contentId: str, newSponsor: str) -> None:
-        """attaching the added sponsor to content."""
+    def getContentSponsor(self, contentId: str) -> list:
+        """getting the related sponsor to contents."""
 
-        oldSponsors: list[str] = list(
+        return list(
             self.db.executeQuery(
                 query = ["content", "currentSponsor"],
                 info = {
@@ -126,6 +126,21 @@ class Content(object):
                 },
             )
         )
+
+    def listSponsor(self, ownerId: int) -> list:
+        """listing sponsors."""
+
+        return self.db.executeQuery(
+            query = ["sponsor", "list"],
+            info = {
+                "ownerId": ownerId,
+            },
+        )
+
+    def attachSponsorToContent(self, contentId: str, newSponsor: str) -> None:
+        """attaching the added sponsor to content."""
+
+        oldSponsors: list[str] = self.getContentSponsor(contentId = contentId)
 
         if oldSponsors[0]:
             if newSponsor not in oldSponsors[0].split('~'):
@@ -148,7 +163,7 @@ class Content(object):
 
         ownerId: str = (update.callback_query.data).split('_')[1]
         contentId: str = (update.callback_query.data).split('_')[2]
-        sponsorList: list = self.sponsor.listSponsor(ownerId = ownerId)
+        sponsorList: list = self.listSponsor(ownerId = ownerId)
 
         await update.callback_query.answer()
         await update.callback_query.edit_message_reply_markup(
