@@ -4,6 +4,7 @@ import logging
 from src import (
     user,
     admin,
+    sponsor,
     content,
     container,
 )
@@ -38,6 +39,7 @@ class Bot(object):
         try:
             self.user = user.User()
             self.admin = admin.Admin()
+            self.sponsor = sponsor.Sponsor()
             self.content = content.Content()
             self.container = container.Container()
         except Exception as er:
@@ -138,7 +140,21 @@ class Bot(object):
 
     async def startSendContent(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """start command to send content from bot response."""
-        pass
+
+        userId: int = update.effective_user.id
+        contentId: str = (update.effective_message.text).split()[1]
+        sponsorList: str = self.content.getContentSponsor(contentId = contentId)
+
+        info = {
+            "userId": userId,
+            "contentId": contentId,
+            "inviteLink": sponsorList,
+        }
+
+        await self.sponsor.sponsorIsUserJoined(
+            info = info,
+            context = context,
+        )
 
     async def stop(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """stop command routine."""
