@@ -217,6 +217,10 @@ class DataBase(object):
                         f"SELECT containerId, messageIds FROM Content WHERE id='{info['contentId']}'"
                     ).fetchone()
 
+                    self.cursor.execute(
+                        f"UPDATE Content SET noDownloads = noDownloads + 1 WHERE id='{info['contentId']}'"
+                    )
+
                 case ["content", "delete"]:
                     self.cursor.execute(
                         f"DELETE FROM Content WHERE id='{info['contentId']}'"
