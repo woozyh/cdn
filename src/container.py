@@ -121,6 +121,10 @@ class Container(object):
                     },
                 )
 
+                await message.reply_text(
+                    f"content link: https://t.me/{botInfo.username}?start={contentId}",
+                )
+
                 await context.bot.send_message(
                     text = f"new <a href='{message.link}'>content</a> comming "
                     f"from ```{containerName}``` container.\n"
@@ -159,6 +163,10 @@ class Container(object):
                     "noDownloads": 0,
                     "mediaGroupId": None,
                 },
+            )
+
+            await message.reply_text(
+                f"content link: https://t.me/{botInfo.username}?start={contentId}",
             )
 
             await context.bot.send_message(
