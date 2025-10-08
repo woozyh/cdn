@@ -1,9 +1,6 @@
 #!/usr/bin/python3.12.3
 
-from . import (
-    sponsor,
-    dataBase,
-)
+from . import dataBase
 from telegram import (
     error,
     Update,
@@ -31,7 +28,6 @@ class Content(object):
 
         try:
             self.db = dataBase.DataBase()
-#            self.sponsor = sponsor.Sponsor()
         except Exception as er:
             print(f"Error: error on Content class -> {er}")
 
