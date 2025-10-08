@@ -123,11 +123,10 @@ class Sponsor(object):
 
         notJoined: list = list()
 
-        print(info)
         for inviteLink in info['inviteLink']:
             try:
                 sponsorStatus: tuple = self.sponsorStatus(inviteLink = f"https://t.me/{inviteLink}")
-                print(sponsorStatus)
+
                 await context.bot.get_chat_member(
                     user_id = info['userId'],
                     chat_id = sponsorStatus[2],
