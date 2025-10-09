@@ -123,34 +123,44 @@ class Sponsor(object):
 
         notJoined: list = list()
 
-        for inviteLink in info['inviteLink']:
-            try:
-                sponsorStatus: tuple = self.sponsorStatus(inviteLink = f"https://t.me/{inviteLink}")
+        if info['inviteLink'][0]:
+            for inviteLink in info['inviteLink']:
+                try:
+                    sponsorStatus: tuple = self.sponsorStatus(inviteLink = f"https://t.me/{inviteLink}")
+                    
+                    await context.bot.get_chat_member(
+                        user_id = info['userId'],
+                        chat_id = sponsorStatus[2],
+                    )
 
-                await context.bot.get_chat_member(
-                    user_id = info['userId'],
-                    chat_id = sponsorStatus[2],
-                )
+                except error.TelegramError:
+                    notJoined.append(sponsorStatus)
 
-            except error.TelegramError:
-                notJoined.append(sponsorStatus)
+                if notJoined:
+                    botInfo: context = await context.bot.get_me()
+                    
+                    await context.bot.send_message(
+                        text = f"join on sponsors the try "
+                        f"<a href='https://t.me/{botInfo.username}?start={info['contentId']}'>joined all</a>.",
+                        chat_id = info['userId'],
+                        parse_mode = constants.ParseMode.HTML,
+                        reply_markup = self.sponsorGenerateMenue(
+                            menue = ["sponsor", "userInvite"],
+                            info = {
+                                "notJoined": notJoined,
+                                "contentLink": f"https://t.me/{botInfo.username}?start={info['contentId']}",
+                            },
+                        ),
+                    )
 
-        if notJoined:
-            botInfo: context = await context.bot.get_me()
-
-            await context.bot.send_message(
-                text = f"join on sponsors the try "
-                f"<a href='https://t.me/{botInfo.username}?start={info['contentId']}'>joined all</a>.",
-                chat_id = info['userId'],
-                parse_mode = constants.ParseMode.HTML,
-                reply_markup = self.sponsorGenerateMenue(
-                    menue = ["sponsor", "userInvite"],
-                    info = {
-                        "notJoined": notJoined,
-                        "contentLink": f"https://t.me/{botInfo.username}?start={info['contentId']}",
-                    },
-                ),
-            )
+                else:
+                    containerId, messageIds = self.content.getContent(contentId = info['contentId'])
+                    
+                    await context.bot.copy_messages(
+                        chat_id = info['userId'],
+                        message_ids = messageIds.split('_'),
+                        from_chat_id = containerId,
+                    )
 
         else:
             containerId, messageIds = self.content.getContent(contentId = info['contentId'])
@@ -160,4 +170,3 @@ class Sponsor(object):
                 message_ids = messageIds.split('_'),
                 from_chat_id = containerId,
             )
-
