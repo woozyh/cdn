@@ -21,7 +21,7 @@ class Content(object):
         CONTENT_SPONSOR_LIST,
         CONTENT_SPONSOR_CLOSE,
         CONTENT_SPONSOR_ACTIONS,
-    ) = map(chr, range(27, 31))
+    ) = map(chr, range(31, 35))
 
     def __init__(self,) -> None:
         """initializing Content class."""
