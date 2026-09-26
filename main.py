@@ -1,5 +1,6 @@
 #!/usr/bin/python3.12.3
 
+
 import logging
 from src import (
     user,
@@ -25,9 +26,11 @@ from telegram.ext import (
 
 class Bot(object):
 
-    TOKEN: str = "8342440135:AAFzQQbUrCCcNrseAe6LnpHZUgBGSGrgU-Y"
+    """
+    General purpose content delivery bot, which made on telegram.
+    """
 
-    def __init__(self,) -> None:
+    def __init__(self, token: str) -> None:
         """initializing domains and bot."""
 
         logging.basicConfig(
@@ -100,7 +103,7 @@ class Bot(object):
                 persistent = True,
             )
 
-            self.application = ApplicationBuilder().token(self.TOKEN).persistence(self.persistence).build()
+            self.application = ApplicationBuilder().token(token).persistence(self.persistence).build()
 
             self.application.add_handler(self.conv_handler)
             self.application.add_handler(*self.container.container_handler)
@@ -164,5 +167,7 @@ class Bot(object):
         )
 
 if __name__ == "__main__":
-    ins = Bot()
+
+    token: str = ""
+    ins: Bot = Bot(token)
 
