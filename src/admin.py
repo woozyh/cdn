@@ -1,6 +1,7 @@
  #!/usr/bin/python3.12.3
 
-from . import (
+from typing import Generator
+from .      import (
     sponsor,
     dataBase,
     container,
@@ -93,7 +94,7 @@ class Admin(object):
         ]
 
         self.admin_container_handler = [
-            MessageHandler(filters.Regex("^-[0-9]*$") & filters.COMMAND, self.adminVerifyContainer),
+            MessageHandler(filters.Regex("^-[0-9]*$") & ~filters.COMMAND, self.adminVerifyContainer),
             CallbackQueryHandler(self.adminGetContainer, pattern = "^" + str(self.ADMIN_CONTAINER_GET) + "$"),
             CallbackQueryHandler(self.adminListContainer, pattern = "^" + str(self.ADMIN_CONTAINER_LIST) + "$"),
             CallbackQueryHandler(self.adminContainerBack, pattern = "^" + str(self.ADMIN_CONTAINER_BACK) + "$"),
@@ -122,6 +123,17 @@ class Admin(object):
             },
         )
 
+
+    def changeRole(self, adminId: int) -> None:
+        """Changing admin role to normal user."""
+
+        self.db.executeQuery(
+            query = ["admin", "changeRole"],
+            info = {
+                "adminId": adminId,
+            },
+        )
+    
     def adminGenerateMenue(self, menue: list, info: dict = dict()) -> InlineKeyboardMarkup:
         """generating the InlineKeyboardButton as a menue for admin actions."""
 
@@ -178,7 +190,7 @@ class Admin(object):
             case ["admin", "verifyContainer"]:
                 buttons = [
                     [
-                        InlineKeyboardButton(text = info['cotainerName'], callback_data = "None"),
+                        InlineKeyboardButton(text = info['containerName'], callback_data = "None"),
                         InlineKeyboardButton(text = "confirm", callback_data = str(self.ADMIN_CONTAINER_SET) + f"_{info['containerId']}"),
                     ],
                     [InlineKeyboardButton(text = "back", callback_data = str(self.ADMIN_CONTAINER_BACK))],
@@ -404,8 +416,6 @@ class Admin(object):
     async def adminContainer(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """admin start container responsor."""
         
-        sponsorList: list = self.sponsor.listSponsor(ownerId = update.effective_user.id)
-
         await update.callback_query.answer()
         await update.callback_query.edit_message_text(
             "choose the right functionality",
@@ -423,14 +433,14 @@ class Admin(object):
         await update.callback_query.edit_message_text(
             "ok, send the container id",
         )
-
+        print("getting container")
         return self.ADMIN_CONTAINER_ACTIONS
 
     async def adminVerifyContainer(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """verifying whether the admin confirms that container or not."""
 
         containerId: str = (update.effective_message.text).strip()
-
+        print(containerId)
         try:
             containerInfo: context = await context.bot.get_chat(chat_id = containerId)
 
@@ -462,8 +472,10 @@ class Admin(object):
         """adding getted container id."""
 
         containerId = (update.callback_query.data).split("_")[1]
-        containerInfo: context = await context.bot.get_chat(chat_id = containerInfo)
+        containerInfo: context = await context.bot.get_chat(chat_id = containerId)
 
+        print(containerId)
+        
         self.container.addCotainer(
             ownerId = update.effective_user.id,
             containerInfo = containerInfo,
@@ -534,22 +546,34 @@ class Admin(object):
     async def adminDeleteContainer(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """deleting the container by admin."""
 
+        ownerId: int = update.effective_user.id
+
         containerId: str = (update.callback_query.data).split('_')[1]
 
         self.container.deleteContainer(containerId = containerId)
 
-        containerList: list = self.container.listContainer(ownerId = update.effective_user.id)
+        containerList: Generator = self.container.listContainer(ownerId = ownerId)
 
         await update.callback_query.answer()
-        await update.callback_query.edit_message_text(
-            "the sponsor deleted successfully",
-            reply_markup = self.adminGenerateMenue(
-                menue = ["admin", "listContainer"],
-                info = {
-                    "containerList": containerList,
-                },
-            ),
-        )
+
+        if not list(containerList):
+            self.changeRole(ownerId)
+
+            await update.callback_query.edit_message_text(
+                "since now you don't have any container, this"
+                "means you are not either an admin.\n\ntry /start.",
+            )
+
+        else:
+            await update.callback_query.edit_message_text(
+                "the sponsor deleted successfully",
+                reply_markup = self.adminGenerateMenue(
+                    menue = ["admin", "listContainer"],
+                    info = {
+                        "containerList": containerList,
+                    },
+                ),
+            )
 
         return self.ADMIN_CONTAINER_ACTIONS
 

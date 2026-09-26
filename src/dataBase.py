@@ -127,6 +127,11 @@ class DataBase(object):
                         "SELECT id, name FROM User"
                     ).fetchone()
 
+                case ["admin", "changeRole"]:
+                    result = self.cursor.execute(
+                        f"UPDATE User SET isAdmin=0 WHERE id={info['adminId']}",
+                    ).fetchone()
+                
                 # !! Container BASED QUERIES !!
 
                 case ["container", "addNew"]:
