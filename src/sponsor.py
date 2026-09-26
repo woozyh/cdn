@@ -130,7 +130,7 @@ class Sponsor(object):
                     
                     await context.bot.get_chat_member(
                         user_id = info['userId'],
-                        chat_id = sponsorStatus[2],
+                        chat_id = sponsorStatus[0],
                     )
 
                 except error.TelegramError:
@@ -140,7 +140,7 @@ class Sponsor(object):
                     botInfo: context = await context.bot.get_me()
                     
                     await context.bot.send_message(
-                        text = f"join on sponsors the try "
+                        text = f"join on sponsors then try "
                         f"<a href='https://t.me/{botInfo.username}?start={info['contentId']}'>joined all</a>.",
                         chat_id = info['userId'],
                         parse_mode = constants.ParseMode.HTML,
