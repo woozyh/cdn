@@ -98,6 +98,33 @@ class DataBase(object):
                 case ["bot", "setInfo"]:
                     pass
 
+                # !! OWNER BASED QUERIES !!
+
+                case ["owner", "userInfo"]:
+                    result = self.cursor.execute(
+                        "SELECT COUNT(id) FROM User",
+                    ).fetchone()
+
+                case ["owner", "adminInfo"]:
+                    result = self.cursor.execute(
+                        "SELECT COUNT(id) FROM User WHERE isAdmin=1",
+                    ).fetchone()
+
+                case ["owner", "sponsorInfo"]:
+                    result = self.cursor.execute(
+                        "SELECT COUNT(DISTINCT id) FROM Sponsor",
+                    ).fetchone()
+
+                case ["owner", "contentInfo"]:
+                    result = self.cursor.execute(
+                        "SELECT COUNT(id) FROM Content",
+                    ).fetchone()
+
+                case ["owner", "containerInfo"]:
+                    result = self.cursor.execute(
+                        "SELECT COUNT(id) FROM Container",
+                    ).fetchone()
+
                 # !! User BASED QUERIES !!
 
                 case ["user", "isAdmin"]:
