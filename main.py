@@ -5,6 +5,7 @@ import logging
 from src import (
     user,
     admin,
+    owner,
     sponsor,
     content,
     container,
@@ -42,6 +43,7 @@ class Bot(object):
         try:
             self.user = user.User()
             self.admin = admin.Admin()
+            self.owner = owner.Owner()
             self.sponsor = sponsor.Sponsor()
             self.content = content.Content()
             self.container = container.Container()
@@ -63,6 +65,20 @@ class Bot(object):
                     *self.start_handler,
                 ],
                 states = {
+                    self.owner.OWNER_START_ACTIONS: [
+                        *self.start_handler,
+                        *self.owner.owner_start_handler,
+                    ],
+                    self.owner.OWNER_STATUS_ACTIONS: [
+                        *self.start_handler,
+                        *self.owner.owner_start_handler,
+                        *self.owner.owner_status_handler,
+                    ],
+                    self.owner.OWNER_BOILERPLATE_ACTIONS: [
+                        *self.start_handler,
+                        *self.owner.owner_start_handler,
+                        *self.owner.owner_boilerplate_handler,
+                    ]
                     self.user.USER_START_ACTIONS: [
                         *self.start_handler,
                         *self.user.user_start_handler,
@@ -121,25 +137,37 @@ class Bot(object):
 
         self.user.addUser(user = user)
 
-        if not self.user.isAdmin(userId = user.id):
-            await update.effective_message.reply_text(
-                "if you want to be an admin choose container if not close.",
-                reply_markup = self.user.userGenerateMenue(
-                    menue = ["user", "start"],
-                )
-            )
+        if not self.owner.isOwner(userId = user.id):
 
-            return self.user.USER_START_ACTIONS
+            if not self.user.isAdmin(userId = user.id):
+                await update.effective_message.reply_text(
+                    "if you want to be an admin choose container if not close.",
+                    reply_markup = self.user.userGenerateMenue(
+                        menue = ["user", "start"],
+                    ),
+                )
+
+                return self.user.USER_START_ACTIONS
+            
+            else:
+                await update.effective_message.reply_text(
+                    "hi dear admin choose one to continue",
+                    reply_markup = self.admin.adminGenerateMenue(
+                        menue = ["admin", "start"],
+                    ),
+                )
+
+                return self.admin.ADMIN_START_ACTIONS
 
         else:
             await update.effective_message.reply_text(
-                "hi dear admin choose one to continue",
-                reply_markup = self.admin.adminGenerateMenue(
-                    menue = ["admin", "start"],
+               "welcome to greate owner, choose an option pls.",
+                reply_markup = self.owner.ownerGenerateMenue(
+                    menue = ["owner", "start"],
                 ),
             )
 
-            return self.admin.ADMIN_START_ACTIONS
+            return self.owner.OWNER_START_ACTIONS
 
     async def startSendContent(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> str:
         """start command to send content from bot response."""
@@ -169,5 +197,5 @@ class Bot(object):
 if __name__ == "__main__":
 
     token: str = ""
-    ins: Bot = Bot(token)
+    bot: Bot = Bot(token)
 
