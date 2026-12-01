@@ -1,2 +1,2 @@
 ## Where am i?
-* A Place for storing content delivery bot dataBase.
+* A Place for storing dataBase and persistant callbacks.
